@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+echo "=== Environment Check ==="
+echo "PWD: $(pwd)"
+echo "UV: $(uv --version 2>/dev/null || echo 'Not found')"
+echo "Python: $(python3 --version 2>/dev/null || echo 'Not found')"
+echo "Docker: $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'Not found')"
+echo "Docker Compose: $(docker compose version 2>/dev/null || echo 'Not found')"
+echo "FFmpeg: $(which ffmpeg || echo 'Not found')"
+echo "espeak-ng: $(which espeak-ng || echo 'Not found')"
+echo "sox: $(which sox || echo 'Not found')"
+echo "NVIDIA SMI:"
+nvidia-smi || echo "nvidia-smi not found or no GPU"
+echo "========================="

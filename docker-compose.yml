@@ -1,0 +1,29 @@
+services:
+  tts-webui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tts-webui
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./outputs:/app/outputs
+      - ./models:/app/models
+      - ./voices:/app/voices
+      - ./input_text:/app/input_text
+    restart: unless-stopped
+
+  cosyvoice-webui:
+    build:
+      context: .
+      dockerfile: Dockerfile.cosyvoice
+    container_name: cosyvoice-webui
+    ports:
+      - "50000:50000"
+    volumes:
+      - ./outputs:/app/outputs
+      - ./models:/app/models
+      - ./voices:/app/voices
+    restart: unless-stopped
+    depends_on:
+      - tts-webui

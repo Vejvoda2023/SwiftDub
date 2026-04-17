@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+outputs/
+models/
+.cache/
+*.log
+.DS_Store
+.idea/
+vendor/CosyVoice/

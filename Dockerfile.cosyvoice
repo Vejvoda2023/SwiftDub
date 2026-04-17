@@ -1,0 +1,37 @@
+FROM python:3.10-slim
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    wget \
+    build-essential \
+    ffmpeg \
+    sox \
+    libsox-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy requirements from vendor
+COPY vendor/CosyVoice/requirements.txt ./requirements.txt
+
+# Install CosyVoice dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy CosyVoice code
+COPY vendor/CosyVoice/ ./vendor/CosyVoice/
+
+# Copy models and outputs (mounts are handled by compose, but we need directories)
+RUN mkdir -p models/cosyvoice outputs voices
+
+# Set PYTHONPATH
+ENV PYTHONPATH="/app/vendor/CosyVoice:/app/vendor/CosyVoice/third_party/Matcha-TTS"
+
+WORKDIR /app/vendor/CosyVoice
+
+# Expose port
+EXPOSE 50000
+
+# Start command
+CMD ["python", "webui.py", "--port", "50000", "--model_dir", "/app/models/cosyvoice/CosyVoice2-0.5B"]

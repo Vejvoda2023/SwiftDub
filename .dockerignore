@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+outputs/
+models/
+.cache/
+*.log
+.git/
+.gitignore
+.dockerignore
+# 移除对 vendor/ 的忽略，因为 Dockerfile 需要拷贝 vendor/CosyVoice
+# vendor/ (removed to allow COPY in Dockerfile)
+vendor/**/.git/
+vendor/**/.gitignore
+vendor/**/.gitmodules
