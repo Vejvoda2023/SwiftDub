@@ -1,28 +1,52 @@
-FROM python:3.10-slim
+FROM nvidia/cuda:12.1.1-devel-ubuntu22.04
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Set non-interactive
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Switch to Aliyun APT mirror
+RUN sed -i 's/archive.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list && \
+    apt-get update && apt-get install -y --no-install-recommends \
+    python3.10 \
+    python3.10-dev \
+    python3-pip \
     git \
     curl \
     wget \
-    build-essential \
     ffmpeg \
     sox \
     libsox-dev \
+    ninja-build \
     && rm -rf /var/lib/apt/lists/*
+
+# Set python3.10 as default python
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.10 1 && \
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.10 1
 
 WORKDIR /app
 
-# Copy requirements from vendor
+# Upgrade pip and set mirror
+RUN python -m pip install --upgrade pip -i https://pypi.tuna.tsinghua.edu.cn/simple && \
+    python -m pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+# Install build-time dependencies
+RUN pip install --no-cache-dir "setuptools<70.0.0" wheel
+
+# Copy requirements
 COPY vendor/CosyVoice/requirements.txt ./requirements.txt
 
-# Install CosyVoice dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Use --no-build-isolation to use system-installed setuptools for problematic packages
+RUN pip install --no-cache-dir --no-build-isolation openai-whisper
+
+# Install remaining dependencies from requirements.txt
+# We remove openai-whisper from the temporary file to avoid double install issues
+RUN grep -v "openai-whisper" requirements.txt > requirements_no_whisper.txt && \
+    pip install --no-cache-dir -r requirements_no_whisper.txt
 
 # Copy CosyVoice code
 COPY vendor/CosyVoice/ ./vendor/CosyVoice/
 
-# Copy models and outputs (mounts are handled by compose, but we need directories)
+# Create directories
 RUN mkdir -p models/cosyvoice outputs voices
 
 # Set PYTHONPATH
@@ -30,8 +54,6 @@ ENV PYTHONPATH="/app/vendor/CosyVoice:/app/vendor/CosyVoice/third_party/Matcha-T
 
 WORKDIR /app/vendor/CosyVoice
 
-# Expose port
 EXPOSE 50000
 
-# Start command
 CMD ["python", "webui.py", "--port", "50000", "--model_dir", "/app/models/cosyvoice/CosyVoice2-0.5B"]
